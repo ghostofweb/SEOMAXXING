@@ -1,4 +1,4 @@
-import { LockKeyhole, SquareTerminal, CirclePlay, Plus } from 'lucide-react'
+import { SquareTerminal, CirclePlay, Plus } from 'lucide-react'
 import { repo, contact, prompt, site } from './project'
 import { MenuButton, CopyButton, Sample, Connect } from './tools'
 
@@ -6,8 +6,8 @@ const faq = [
   [
     'Who can use the MCP today?',
     <>
-      The GitHub repository is private. <a href={contact}>Message Sahiljeet on LinkedIn</a> with your
-      GitHub username to request access. You can explore the sample audit here without an account.
+      Anyone can clone the <a href={repo}>public GitHub repository</a>. Give the link to your coding
+      agent or use the command line. The checks run on your own machine.
     </>,
   ],
   [
@@ -83,12 +83,11 @@ export default function Home() {
           <a
             className="github"
             href={repo}
-            aria-label="GitHub repository, private access required"
-            title="Private GitHub repository"
+            aria-label="View SEOMAXXING on GitHub"
+            title="View the public repository"
           >
             <img src="/assets/github.svg" width="20" height="20" alt="" />
             GitHub
-            <LockKeyhole size={14} aria-hidden />
           </a>
           <MenuButton />
         </div>
@@ -117,7 +116,7 @@ export default function Home() {
                 </a>
               </div>
               <div className="access">
-                The repo is private. <a href={contact}>Request access on LinkedIn</a>
+                Paste the prompt into your coding agent. <a href={repo}>View the repo</a>
               </div>
             </div>
             <div className="art" aria-hidden="true">
@@ -204,10 +203,7 @@ export default function Home() {
               Manual setup
             </div>
             <h2>Run the MCP locally.</h2>
-            <p>
-              Once you have <a href={repo}>repository access</a>, install Node.js 24 LTS and Git. Choose
-              your client for the setup commands.
-            </p>
+            <p>Install Node.js 24 LTS and Git, then choose your client for the setup commands.</p>
             <p>Prefer a public URL check? Pick Terminal to open the local audit form.</p>
           </div>
           <Connect />

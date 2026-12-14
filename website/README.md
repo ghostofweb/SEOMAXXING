@@ -2,7 +2,7 @@
 
 The public Next.js page lives at [seomaxxing-mcp.vercel.app](https://seomaxxing-mcp.vercel.app/). Deploy from this directory only. No website request triggers a crawler, asks for a GitHub credential or sends a client project to a server.
 
-Run `npm ci` and `npm run dev` in this folder. For a production check use `npm run build` and `npm start`. The audit interaction uses an illustrative 16-group sample and three reversible changes. The real MCP stays local.
+Run `npm ci` and `npm run dev` in this folder. For a production check use `npm run build` and `npm start`. The audit interaction uses an illustrative 16-group sample and three reversible changes. The MCP runs locally from the public repository.
 
 ## Editing
 

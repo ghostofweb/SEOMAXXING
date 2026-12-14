@@ -1,6 +1,6 @@
 # SEOmaxxing
 
-[View the landing page and try the sample audit](https://seomaxxing-mcp.vercel.app/). The landing page is public. Installing the local MCP requires access to this repository.
+[View the landing page and try the sample audit](https://seomaxxing-mcp.vercel.app/). Copy the prompt into your coding agent or follow the local setup below.
 
 Give a coding agent a website project and ask it to prepare the first release. Or enter a public URL for a read-only website check. Both use the same TypeScript rules, with separate standards for evidence.
 
@@ -11,7 +11,7 @@ Give a coding agent a website project and ask it to prepare the first release. O
 
 ## Start here
 
-Install Node.js 24 LTS. Clone this private repository with an account that has access. On Windows you can double-click **Audit Website.cmd** in the checkout. It installs the dependencies on first use, prepares Chromium and opens a form on your computer. Close the terminal when finished.
+Install Node.js 24 LTS. Clone this repository with `git clone https://github.com/ghostofweb/SEOMAXXING.git` and run `cd SEOMAXXING`. On Windows you can double-click **Audit Website.cmd** in the checkout. It installs the dependencies on first use, prepares Chromium and opens a form on your computer. Close the terminal when finished.
 
 For a terminal or coding agent, run these commands from the checkout.
 
