@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "seomaxxing": {
+      "command": "node",
+      "args": [
+        "/absolute/path/to/SEOMAXXING/dist/cli.js",
+        "mcp",
+        "--project",
+        "/absolute/path/to/website"
+      ]
+    }
+  }
+}

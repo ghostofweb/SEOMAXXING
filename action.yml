@@ -1,0 +1,38 @@
+name: SEOmaxxing release gate
+description: Verify a trusted build against its human-reviewed manifest and approval.
+inputs:
+  project:
+    description: Website root relative to the checked-out repository
+    required: false
+    default: .
+  stage:
+    description: preview or live
+    required: false
+    default: preview
+runs:
+  using: composite
+  steps:
+    - name: Install the pinned test engine
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        npm ci --ignore-scripts
+        npm run build
+        npm run browser
+    - name: Run all required release checks
+      shell: bash
+      env:
+        SEO_PROJECT: ${{ inputs.project }}
+        SEO_STAGE: ${{ inputs.stage }}
+      run: |
+        if [[ -z "${SEOMAXXING_APPROVAL:-}" ]]; then
+          echo "Missing protected approval for this build"
+          exit 1
+        fi
+        flags=()
+        case "$SEO_STAGE" in
+          preview) ;;
+          live) flags+=(--live) ;;
+          *) echo "Use preview or live"; exit 2 ;;
+        esac
+        node "$GITHUB_ACTION_PATH/dist/cli.js" verify --project "$SEO_PROJECT" "${flags[@]}"

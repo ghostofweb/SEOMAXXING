@@ -1,0 +1,22 @@
+origin: https://notebooks.example
+buildDir: site
+publicDir: site
+pages:
+  - path: /
+    file: site/index.html
+    title: Trail notebooks | Paper Works
+    description: Order a recycled paper notebook for $12 with free shipping within Portland.
+    facts: ["Trail notebooks", "$12 each"]
+    task: 'a[href="#details"]'
+    schema:
+      "@context": https://schema.org
+      "@type": Product
+      name: Trail notebooks
+      offers:
+        "@type": Offer
+        price: "12"
+        priceCurrency: USD
+training:
+  GPTBot: false
+  ClaudeBot: false
+  Google-Extended: false

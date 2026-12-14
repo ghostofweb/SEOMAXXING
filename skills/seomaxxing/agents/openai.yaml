@@ -1,0 +1,4 @@
+interface:
+  display_name: "SEOmaxxing"
+  short_description: "Prepare a site for launch or check a public URL"
+  default_prompt: "Use $seomaxxing on this website project, review fixes and verify the release."
