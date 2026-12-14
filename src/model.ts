@@ -41,8 +41,22 @@ export const rules = {
 }
 export type Rule = keyof typeof rules
 export type Level = 'error' | 'warning' | 'unknown'
-export type Issue = { rule: Rule; level: Level; path: string; observed: string; fix: string }
-export type Add = (rule: Rule, path: string, observed: string, fix: string, level?: Level) => void
+export type Issue = {
+  rule: Rule
+  level: Level
+  path: string
+  observed: string
+  fix: string
+  needsEvidence?: boolean
+}
+export type Add = (
+  rule: Rule,
+  path: string,
+  observed: string,
+  fix: string,
+  level?: Level,
+  qualifier?: 'verify',
+) => void
 export const route = z
   .string()
   .max(512)
@@ -152,6 +166,7 @@ export type Audit = {
   notApplicable?: Rule[]
   skipped: string[]
   coverage: {
+    scope?: 'manifest' | 'sitemap' | 'discovery'
     requested: number
     discovered: number
     processed: number

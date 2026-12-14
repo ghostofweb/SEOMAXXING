@@ -128,6 +128,8 @@ export function inspect(res: ResponseData, path: string, origin: string, add: Ad
       return
     }
     if (node['@graph']) visit(node['@graph'], depth + 1)
+    if (node.mainEntity) visit(node.mainEntity, depth + 1)
+    if (node.about) visit(node.about, depth + 1)
     if (node['@type']) {
       values.push(node)
       for (const t of [node['@type']].flat()) if (typeof t === 'string' && t.trim()) schemaTypes.add(t)
@@ -161,6 +163,7 @@ export function inspect(res: ResponseData, path: string, origin: string, add: Ad
       'Publish the reviewed schema for this route.',
     )
   $('script,style,noscript,template,[hidden]').remove()
+  $('br').replaceWith(' ')
   const text = clean($('body').text())
   const heading = clean($('h1').first().text())
   if (!heading || !text.replace(heading, '').trim())
@@ -200,9 +203,23 @@ export function inspect(res: ResponseData, path: string, origin: string, add: Ad
           'Could not confirm offer price in the HTML',
           'Review currency formatting and displayed price.',
           'warning',
+          'verify',
         )
     }
   }
+  const lead = $('main img,article img').first()
+  if (
+    lead.attr('data-src') &&
+    (!lead.attr('src') || lead.attr('src')?.startsWith('data:')) &&
+    !lead.closest('picture').length
+  )
+    add(
+      'media',
+      path,
+      'First content image uses a JavaScript placeholder',
+      'Check which image paints first. Exclude above-the-fold hero images from lazy loading and serve real src and srcset values.',
+      'warning',
+    )
   if ($('img:not([alt])').length)
     add(
       'media',
@@ -223,7 +240,11 @@ export function inspect(res: ResponseData, path: string, origin: string, add: Ad
       .toArray()
       .some(
         (el) =>
-          Number($(el).attr('width')) > 800 && !$(el).attr('srcset') && !$(el).closest('picture').length,
+          Number($(el).attr('width')) > 800 &&
+          !$(el).attr('srcset') &&
+          !$(el).attr('data-srcset') &&
+          !/\.svg(?:[?#]|$)/i.test($(el).attr('data-src') || $(el).attr('src') || '') &&
+          !$(el).closest('picture').length,
       )
   )
     add('media', path, 'Large image without responsive sources', 'Consider sizes and srcset.', 'warning')

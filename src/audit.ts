@@ -18,6 +18,8 @@ export type Options = {
   url: string
   limit?: number
   render?: number
+  sitemapOnly?: boolean
+  prioritize?: string[]
   config?: Config
   local?: boolean
   signal?: AbortSignal
@@ -39,18 +41,32 @@ export async function audit(opt: Options, hops = 0): Promise<Report> {
     checked: [],
     skipped: [],
     metrics: {},
-    coverage: { requested: limit, discovered: 0, processed: 0, rendered: 0, sitemap: 0 },
+    coverage: {
+      scope: cfg ? 'manifest' : opt.sitemapOnly ? 'sitemap' : 'discovery',
+      requested: limit,
+      discovered: 0,
+      processed: 0,
+      rendered: 0,
+      sitemap: 0,
+    },
     fingerprint: '',
     verdict: cfg ? 'BLOCKED' : 'AUDIT ONLY',
     blockers: [],
   }
   const coverage = results.coverage
   const seenIssues = new Set<string>()
-  const add: Add = (rule, path, observed, fix, level = 'error') => {
+  const add: Add = (rule, path, observed, fix, level = 'error', qualifier) => {
     const key = JSON.stringify([rule, path, observed, level])
     if (seenIssues.has(key)) return
     seenIssues.add(key)
-    results.issues.push({ rule, path, observed: observed.slice(0, 320), fix, level })
+    results.issues.push({
+      rule,
+      path,
+      observed: observed.slice(0, 320),
+      fix,
+      level,
+      ...(qualifier ? { needsEvidence: true } : {}),
+    })
   }
   const checked = new Set<Rule>()
   const mark = (...r: Rule[]) => r.forEach((key) => checked.add(key))
@@ -172,10 +188,25 @@ export async function audit(opt: Options, hops = 0): Promise<Report> {
             'Use canonical production URLs. Review parameterized routes separately.',
           )
       } catch (e) {
-        add('sitemap', path, msg(e), 'Serve a readable sitemap with absolute loc values.')
+        add(
+          'sitemap',
+          path,
+          msg(e),
+          'Serve a readable sitemap with absolute loc values.',
+          'error',
+          'verify',
+        )
       }
     }
     coverage.sitemap = mapPages.size
+    if (!cfg) {
+      if (opt.sitemapOnly && !mapPages.has(start.pathname)) queue.clear()
+      for (const p of opt.prioritize ?? []) {
+        if (mapPages.has(p)) queue.add(p)
+        else skip('Requested path absent from sitemap: ' + p)
+      }
+      if (opt.sitemapOnly) for (const p of mapPages) queue.add(p)
+    }
     if (!mapPages.size)
       add('sitemap', '/sitemap.xml', 'No public page URLs verified', 'Generate a valid XML sitemap.')
     if (cfg) {
@@ -295,7 +326,7 @@ export async function audit(opt: Options, hops = 0): Promise<Report> {
             : 'Serve a valid page or remove broken references.',
           redirect && !cfg && !mapPages.has(path) ? 'warning' : 'error',
         )
-        if (!cfg && to?.origin === origin && !to.search) queue.add(to.pathname)
+        if (!cfg && !opt.sitemapOnly && to?.origin === origin && !to.search) queue.add(to.pathname)
         continue
       }
       if (!/text\/html|application\/xhtml\+xml/i.test(res.headers['content-type'] ?? '')) {
@@ -339,10 +370,12 @@ export async function audit(opt: Options, hops = 0): Promise<Report> {
           'Parameterized links require review',
           'Check filter and pagination URLs separately.',
           'warning',
+          'verify',
         )
       for (const link of page.links) {
-        if (!cfg) queue.add(link)
-        else if (!publicSet.has(link) && !cfg.private.includes(link))
+        if (!cfg) {
+          if (!opt.sitemapOnly) queue.add(link)
+        } else if (!publicSet.has(link) && !cfg.private.includes(link))
           add(
             'links',
             path,
@@ -384,13 +417,14 @@ export async function audit(opt: Options, hops = 0): Promise<Report> {
     for (const path of reachable)
       for (const link of docs.get(path)?.page.links ?? []) reachable.add(link)
     for (const [path, doc] of docs) {
-      if (!reachable.has(path))
+      if (docs.has(start.pathname) && !reachable.has(path))
         add(
           'links',
           path,
           'No crawlable path from entry URL',
           'Add a relevant internal link.',
           cfg ? 'error' : 'warning',
+          cfg ? undefined : 'verify',
         )
       for (const other of doc.alternates.values()) {
         const u = new URL(other)
@@ -402,6 +436,7 @@ export async function audit(opt: Options, hops = 0): Promise<Report> {
             'Unverified alternate at ' + u.origin + u.pathname,
             'Check all alternate URLs together.',
             cfg ? 'unknown' : 'warning',
+            'verify',
           )
         else if (![...dest.alternates.values()].includes(origin + path))
           add('locale', path, 'Missing return hreflang from ' + u.pathname, 'Add reciprocal hreflang.')

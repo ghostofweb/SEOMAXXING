@@ -7,12 +7,13 @@ import { msg, type Report } from './model.js'
 import { Project } from './workspace.js'
 import { plan } from './patch.js'
 import { questions, signOff, technicalFailures, verify, decide } from './gate.js'
+import { rating } from './score.js'
 import { save, summary } from './report.js'
 
 const help = `SEOmaxxing 0.1 • SEO and AI search launch checks
 
   ui --open                        start a loopback-only audit form
-  scan https://example.com [--pages 10] [--render 1] [--open]
+  scan https://example.com [--pages 10] [--render 1] [--sitemap-only] [--prioritize /path/] [--open]
   init --origin https://example.com [--dir site]
   plan                              preview source edits
   apply --digest <patch digest>     apply the reviewed plan
@@ -39,6 +40,8 @@ async function run() {
       dir: str,
       pages: str,
       render: str,
+      'sitemap-only': flag,
+      prioritize: { type: 'string', multiple: true },
       digest: str,
       reviewer: str,
       reports: str,
@@ -73,7 +76,7 @@ async function run() {
   }
   function output(r: Report) {
     const path = save(project, r)
-    console.log(v.json ? JSON.stringify(r) : summary(r) + '\nReport: ' + path)
+    console.log(v.json ? JSON.stringify({ ...r, score: rating(r) }) : summary(r) + '\nReport: ' + path)
     if (v.open) openFile(path)
   }
   if (cmd === 'scan') {
@@ -93,6 +96,8 @@ async function run() {
       url: url.includes('://') ? url : 'https://' + url,
       limit: Number(v.pages ?? 10),
       render,
+      sitemapOnly: v['sitemap-only'],
+      prioritize: v.prioritize,
     })
     output(r)
     if (!r.pages.length) process.exitCode = 2

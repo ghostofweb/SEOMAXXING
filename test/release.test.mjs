@@ -200,6 +200,9 @@ test('stdio MCP client negotiates, plans, applies, locks writes and reports erro
       const result = await call('scan', { url: 'http://127.0.0.1/' })
       assert.equal(result.structuredContent.verdict, 'AUDIT ONLY')
       assert.equal(result.structuredContent.coverage.processed, 0)
+      assert.equal(result.structuredContent.score.current, null)
+      assert.equal(result.structuredContent.score.potential, null)
+      assert.deepEqual((await call('status')).structuredContent.score, result.structuredContent.score)
       assert.ok(
         (await call('status')).structuredContent.issues.some((i) => /public internet/.test(i.observed)),
       )
@@ -207,6 +210,9 @@ test('stdio MCP client negotiates, plans, applies, locks writes and reports erro
         const r = await call('verify')
         assert.equal(r.structuredContent.verdict, 'BLOCKED')
         assert.equal(r.structuredContent.coverage.rendered, 1)
+        assert.equal(r.structuredContent.score.scale, 10)
+        assert.ok(r.structuredContent.score.current > 0)
+        assert.deepEqual((await call('status')).structuredContent.score, r.structuredContent.score)
         assert.match(r.structuredContent.summary, /Human sign-off missing/)
       }
     } finally {

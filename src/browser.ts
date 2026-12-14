@@ -106,7 +106,8 @@ export class Render {
                 !i.naturalWidth &&
                 new URL(i.currentSrc).origin === location.origin,
             ).length,
-            keyboard: controls.filter((e) => e.tabIndex < 0).length,
+            keyboard: controls.filter((e) => e.tabIndex < 0 && !e.closest('[aria-hidden=true], [inert]'))
+              .length,
             controls: controls.length,
             links: [...document.links]
               .filter((a) => a.origin === location.origin)
@@ -179,6 +180,7 @@ export class Render {
             'Controls outside keyboard order',
             'Check intentional focus management.',
             'warning',
+            'verify',
           )
         if (data.controls) {
           await p.keyboard.press('Tab')
@@ -211,6 +213,7 @@ export class Render {
             'Isolated browser skipped resources from ' + [...external].slice(0, 4).join(', '),
             'Confirm third-party dependencies independently.',
             'warning',
+            'verify',
           )
         if (page.links.some((l) => !data.links.includes(l)))
           add(

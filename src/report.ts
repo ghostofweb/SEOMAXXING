@@ -1,20 +1,33 @@
 import { escapeHTML as e, rules, type Report, checks, bots, training } from './model.js'
+import { rating, ratingText } from './score.js'
 import { Project } from './workspace.js'
 
-function ordered(r: Report) {
+function grouped(r: Report) {
+  const groups = new Map<string, { issue: Report['issues'][number]; paths: string[] }>()
+  for (const i of r.issues) {
+    const key = JSON.stringify([i.rule, i.level, i.observed, i.fix])
+    const group = groups.get(key) ?? { issue: i, paths: [] as string[] }
+    group.paths.push(i.path)
+    groups.set(key, group)
+  }
   const priority = { error: 0, unknown: 1, warning: 2 }
-  return [...r.issues].sort((a, b) => priority[a.level] - priority[b.level])
+  return [...groups.values()].sort((a, b) => priority[a.issue.level] - priority[b.issue.level])
 }
 export function summary(r: Report, count = 15) {
-  const c = r.coverage
+  const c = r.coverage,
+    items = grouped(r)
   return [
     `${r.verdict} | ${r.site} (${r.mode})`,
-    `${r.pages.length} HTML pages inspected • ${c.discovered} paths discovered • ${c.rendered} browser checks • ${r.issues.length} findings`,
+    `${r.pages.length} HTML pages inspected • ${c.discovered} paths discovered • ${c.rendered} browser checks • ${r.issues.length} findings in ${items.length} groups • ${c.scope ?? r.mode} scope`,
+    ratingText(rating(r)),
     ...r.blockers,
-    ...ordered(r)
+    ...items
       .slice(0, count)
-      .map((i) => `[${i.level}] ${i.path} | ${rules[i.rule]}: ${i.observed} → ${i.fix}`),
-    r.issues.length > count ? 'See the full report for more findings.' : '',
+      .map(
+        ({ issue: i, paths }) =>
+          `[${i.level}] ${i.path}${paths.length > 1 ? ' and ' + (paths.length - 1) + ' more' : ''} | ${rules[i.rule]}: ${i.observed} → ${i.fix}`,
+      ),
+    items.length > count ? 'See the full report for more findings.' : '',
     r.mode === 'audit'
       ? 'Public sample only. Search indexing, rankings, citations and ownership are not verified.'
       : '',
@@ -26,7 +39,7 @@ export function summary(r: Report, count = 15) {
 }
 export function html(r: Report) {
   const c = r.coverage,
-    items = ordered(r)
+    items = grouped(r)
   const count = (name: string, n: number) => `<div><strong>${n}</strong>${name}</div>`
   const botRows = r.pages
     .map(
@@ -34,10 +47,11 @@ export function html(r: Report) {
         `<tr><th>${e(p.path)}</th>${[...bots, ...training].map((b) => `<td class="${p.access[b] ? 'ok' : 'warn'}">${p.access[b] ? 'Allowed' : 'Denied'}</td>`).join('')}</tr>`,
     )
     .join('')
+  const score = rating(r)
   const list = items
     .map(
-      (i) =>
-        `<article><aside class="${i.level}">${i.level === 'error' ? 'Fix' : i.level === 'unknown' ? 'Check' : 'Review'}</aside><div><b>${rules[i.rule]}</b> <code>${e(i.path)}</code><p>${e(i.observed)}</p><strong>${e(i.fix)}</strong></div></article>`,
+      ({ issue: i, paths }) =>
+        `<article><aside class="${i.level}">${i.level === 'error' ? 'Fix' : i.level === 'unknown' ? 'Check' : 'Review'}</aside><div><b>${rules[i.rule]}</b> ${paths.length > 1 ? `<details><summary><b>${paths.length} affected paths</b></summary><code>${paths.map(e).join('<br>')}</code></details>` : `<code>${e(i.path)}</code>`}<p>${e(i.observed)}</p><strong>${e(i.fix)}</strong></div></article>`,
     )
     .join('')
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -60,10 +74,10 @@ export function html(r: Report) {
  @media(max-width:680px){.columns{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}article{flex-wrap:wrap;padding:14px}article code{display:block;margin-top:4px}}
  @media print{header,header *{background:white!important;color:black!important}article,.row{break-inside:avoid}.scroll{overflow:visible}table{font-size:9px}th{min-width:0}}
  </style></head><body><header><div><nav>SEOmaxxing / ${e(r.verdict)}<time>${e(r.at.replace('T', ' ').slice(0, 16))} UTC</time></nav>
- <h1>${e(r.site)}</h1><p>${r.mode === 'audit' ? 'This is a public sample. A pass applies to inspected pages only. Release approval requires the source project and the owner’s review.' : 'Release checks for the ' + e(r.mode) + ' environment.'}</p>
+ <h1>${e(r.site)}</h1><p>${r.mode === 'audit' ? (c.scope === 'sitemap' ? 'This sample covers sitemap URLs only. ' : 'This is a public sample. ') + 'A pass applies to inspected pages only. Release approval requires the source project and the owner’s review.' : 'Release checks for the ' + e(r.mode) + ' environment.'}</p>
  <div class="columns">${count('Paths discovered', c.discovered)}${count('HTML pages checked', r.pages.length)}${count('Rendered in both views', c.rendered)}${count('Items to fix', r.issues.filter((i) => i.level === 'error').length)}</div></div></header>
- <main>${r.blockers.length ? '<section><h2>Release blockers</h2><div class="panel">' + r.blockers.map(e).join('<br>') + '</div></section>' : ''}
- <section><h2>What to do next</h2>${list || '<p>No findings in the checks that ran. Review untested items below.</p>'}</section>
+ <main><section class="panel"><h2>${e(ratingText(score))}</h2><p>${e(score.basis)}</p>${score.fixes.length ? '<b>Potential assumes these fixes</b><ul>' + score.fixes.map((f) => '<li>' + e(f.action) + '</li>').join('') + '</ul>' : ''}</section>${r.blockers.length ? '<section><h2>Release blockers</h2><div class="panel">' + r.blockers.map(e).join('<br>') + '</div></section>' : ''}
+ <section><h2>What to do next</h2>${items.length ? `<p>${r.issues.length} findings grouped into ${items.length} items.</p>` : ''}${list || '<p>No findings in the checks that ran. Review untested items below.</p>'}</section>
  <section><h2>Check coverage</h2><div class="panel grid">${checks(r)
    .map((x) => `<div class="row">${x.name}<small class="${x.status}">${x.status}</small></div>`)
    .join('')}</div>
@@ -76,6 +90,6 @@ export function save(project: Project, r: Report) {
   const key = r.mode === 'audit' ? 'audit-' + new URL(r.site).hostname.replace(/[^\w.-]/g, '_') : r.mode
   const out = '.seomaxxing/' + key
   project.write(out + '.html', html(r))
-  project.write(out + '.json', JSON.stringify(r, null, 2))
+  project.write(out + '.json', JSON.stringify({ ...r, score: rating(r) }, null, 2))
   return project.file(out + '.html')
 }

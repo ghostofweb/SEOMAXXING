@@ -28,6 +28,16 @@ Use the terminal instead of the form with `node dist/cli.js scan https://example
 
 Point the agent at [SKILL.md](skills/seomaxxing/SKILL.md) or copy its parent folder into the client's skills directory. An agent with shell access can use the CLI directly. A chat without tools can review an exported report.
 
+### Read both scores
+
+Every scan and verification reports **current** and **potential** technical readiness out of 10. The HTML report groups identical findings by affected path. CLI JSON, saved JSON and the MCP tools `scan`, `verify` and `status` expose `score.current`, `score.potential`, `score.fixes` and coverage. Empty scans return null for both scores.
+
+- Each assessed group counts once. Pass earns 1, review earns 0.5, fail or unknown earns 0. Divide by assessed groups, multiply by ten and round to one decimal place. Untested and inapplicable groups are shown separately.
+- Potential models a passing retest of the listed repairs on the same pages. It holds access policy, host responses, approvals, unverified dependencies, missing evidence and performance measurements constant. Some repairs require a developer. Re-run to measure the result.
+- Compare scores only for matching scopes. A high score can coexist with a critical blocker. The verdict still governs release. Search placement, traffic, conversions and AI citations require independent evidence.
+
+For a larger site use `seomaxxing scan https://example.org --sitemap-only --pages 100 --render 5 --prioritize /pricing/ --open` after setup. Repeat `--prioritize` for additional sitemap paths. This mode samples the entry page if listed, then the prioritized paths and remaining sitemap entries up to the page limit. It excludes off-map links, so use a discovery scan as well when checking archives or missing URLs. Larger runs can exceed client timeouts.
+
 ### Connect the MCP server
 
 Use an absolute path to the compiled CLI. Run **one** of the following commands for your client, replacing both paths. Use `node` even on Windows. Run Claude Code configuration in the target website project.
@@ -41,7 +51,7 @@ For other local stdio clients see [the example configuration](examples/mcp.json)
 
 | MCP tool | What it does |
 | --- | --- |
-| `scan` | Accepts `url`, optional `pages` (1-50) and `render` (0-5). Reads public pages and reports coverage. |
+| `scan` | Accepts `url`, optional `pages` (1–250), `render` (0–25), `sitemapOnly` and `prioritize` (up to 25 sitemap paths). Reports coverage and both scores. |
 | `propose_patch` | Produces a unified diff, manual tasks and a SHA-256 digest from the bound project's manifest. |
 | `apply_patch` | Opt-in. Recomputes the diff, checks the digest, backs up existing files and writes approved changes. |
 | `verify` | Runs a new preflight. Use `live: true` to check the configured production origin after release. |

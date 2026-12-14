@@ -2,10 +2,11 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
 import { audit } from './audit.js'
-import { checks, msg, type Report } from './model.js'
+import { checks, msg, route, type Report } from './model.js'
 import { Project } from './workspace.js'
 import { verify } from './gate.js'
 import { plan } from './patch.js'
+import { rating } from './score.js'
 import { summary, save } from './report.js'
 
 export async function mcp(project?: Project, writable = false, reports?: Project) {
@@ -28,6 +29,7 @@ export async function mcp(project?: Project, writable = false, reports?: Project
       latest = r
       return result({
         summary: summary(r, 8),
+        score: rating(r),
         verdict: r.verdict,
         build: r.digest,
         coverage: r.coverage,
@@ -51,12 +53,21 @@ export async function mcp(project?: Project, writable = false, reports?: Project
       annotations: { ...readOnly, readOnlyHint: !reports, openWorldHint: true },
       inputSchema: {
         url: z.string().url().max(2048),
-        pages: z.number().int().min(1).max(50).default(5),
-        render: z.number().int().min(0).max(5).default(1),
+        pages: z.number().int().min(1).max(250).default(5),
+        render: z.number().int().min(0).max(25).default(1),
+        sitemapOnly: z
+          .boolean()
+          .default(false)
+          .describe('Limit discovery to URLs in declared XML sitemaps.'),
+        prioritize: z
+          .array(route)
+          .max(25)
+          .optional()
+          .describe('Sitemap paths to check first after the starting page.'),
       },
     },
-    ({ url, pages, render }, extra) =>
-      run(() => audit({ url, limit: pages, render, signal: extra.signal })),
+    ({ url, pages, render, sitemapOnly, prioritize }, extra) =>
+      run(() => audit({ url, limit: pages, render, sitemapOnly, prioritize, signal: extra.signal })),
   )
   server.registerTool(
     'status',
@@ -74,6 +85,8 @@ export async function mcp(project?: Project, writable = false, reports?: Project
         site: r.site,
         mode: r.mode,
         historicalVerdict: r.verdict,
+        coverage: r.coverage,
+        score: rating(r),
         blockers: r.blockers,
         issueCount: r.issues.length,
         issues: r.issues.slice(offset, offset + 10),

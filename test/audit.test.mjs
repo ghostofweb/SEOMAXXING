@@ -118,6 +118,34 @@ test('audit honors robots, checks sitemaps, keeps credentials out, never follows
   assert.equal($('script').length, 0)
   assert.ok($('body').text().includes('<script>bad()'))
 })
+test('sitemap scope respects priorities, coverage, page budget and off-map boundaries', async (t) => {
+  const { log, url } = await fixture(t, (p, res, base) => {
+    if (p === '/robots.txt') return res.end('User-agent: *\nAllow: /\nSitemap: ' + base + '/map.xml')
+    if (p === '/map.xml')
+      return res.end(
+        '<urlset>' +
+          ['/a', '/b', '/c'].map((path) => '<url><loc>' + base + path + '</loc></url>').join('') +
+          '</urlset>',
+      )
+    res.setHeader('Content-Type', 'text/html')
+    res.end('<main><h1>Public page</h1><p>Welcome</p><a href="/archive">archive</a></main>')
+  })
+  const r = await audit({
+    url,
+    local: true,
+    sitemapOnly: true,
+    prioritize: ['/b', '/archive'],
+    limit: 2,
+    render: 0,
+  })
+  assert.deepEqual(log, ['/robots.txt', '/map.xml', '/b', '/a'])
+  assert.equal(r.coverage.scope, 'sitemap')
+  assert.equal(r.coverage.discovered, 3)
+  assert.equal(r.coverage.processed, 2)
+  assert.ok(r.skipped.some((s) => s.includes('/archive')))
+  assert.ok(!r.issues.some((i) => i.observed.includes('No crawlable path')))
+  assert.match(html(r), /sitemap URLs only/)
+})
 test('unavailable robots policy stops all content requests', async (t) => {
   const { url, log } = await fixture(t, (_, res) => {
     res.writeHead(503)
