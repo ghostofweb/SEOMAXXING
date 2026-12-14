@@ -1,5 +1,7 @@
 # SEOmaxxing
 
+[View the landing page and try the sample audit](https://seomaxxing-mcp.vercel.app/). The landing page is public. Installing the local MCP requires access to this repository.
+
 Give a coding agent a website project and ask it to prepare the first release. Or enter a public URL for a read-only website check. Both use the same TypeScript rules, with separate standards for evidence.
 
 | Input | Output |
