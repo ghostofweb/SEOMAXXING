@@ -1,6 +1,7 @@
 import { chromium, type Browser } from 'playwright'
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { createServer } from 'node:net'
+import { once } from 'node:events'
+import { setTimeout as delay } from 'node:timers/promises'
 import { clean, type Add, type Spec, type Page, type Config } from './model.js'
 import type { Reader, ResponseData } from './net.js'
 
@@ -237,19 +238,35 @@ export class Render {
 export async function lab(url: string, budgets: Config['budgets'], add: Add) {
   if (new URL(url).hostname !== '127.0.0.1') throw Error('Expected local preview')
   const { default: lighthouse } = await import('lighthouse')
+  // The Playwright pipe can be ready before Chromium starts its HTTP endpoint.
+  // Ask the OS for an ephemeral loopback port instead of relying on a profile file.
+  const socket = createServer()
+  socket.listen(0, '127.0.0.1')
+  await once(socket, 'listening')
+  const address = socket.address()
+  await new Promise<void>((resolve, reject) => socket.close((e) => (e ? reject(e) : resolve())))
+  if (!address || typeof address === 'string') throw Error('No loopback port available')
+  const port = address.port
   const browser = await chromium.launch({
-    args: ['--enable-automation', '--remote-debugging-port=0'],
+    args: ['--remote-debugging-address=127.0.0.1', '--remote-debugging-port=' + port],
     chromiumSandbox: true,
   })
   try {
-    const cdp = await browser.newBrowserCDPSession()
-    const info = await cdp.send('Browser.getBrowserCommandLine')
-    const dir = info.arguments
-      .find((a) => a.startsWith('--user-data-dir='))
-      ?.split('=')
-      .slice(1)
-      .join('=')!
-    const port = Number((await readFile(join(dir, 'DevToolsActivePort'), 'utf8')).split('\n')[0])
+    const deadline = Date.now() + 10000
+    while (true) {
+      const ready = await fetch('http://127.0.0.1:' + port + '/json/version', {
+        signal: AbortSignal.timeout(500),
+        redirect: 'error',
+      })
+        .then(
+          async (res) =>
+            res.ok && !!((await res.json()) as { webSocketDebuggerUrl?: string }).webSocketDebuggerUrl,
+        )
+        .catch(() => false)
+      if (ready) break
+      if (Date.now() >= deadline) throw Error('Timed out starting the local Lighthouse browser')
+      await delay(100)
+    }
     const run = await lighthouse(url, {
       port,
       logLevel: 'error',
