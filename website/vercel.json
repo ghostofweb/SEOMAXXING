@@ -2,6 +2,17 @@
   "framework": "nextjs",
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "seomaxxing-ten.vercel.app"
+        }
+      ],
+      "destination": "https://seomaxxing.ghostofweb.com/",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [
         {
@@ -10,6 +21,17 @@
         }
       ],
       "destination": "https://seomaxxing.ghostofweb.com/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "seomaxxing-mcp.vercel.app"
+        }
+      ],
+      "destination": "https://seomaxxing.ghostofweb.com/",
       "permanent": true
     },
     {
