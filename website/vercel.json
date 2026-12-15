@@ -3,7 +3,23 @@
   "redirects": [
     {
       "source": "/:path*",
-      "has": [{ "type": "host", "value": "seomaxxing-ten.vercel.app" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "seomaxxing-ten.vercel.app"
+        }
+      ],
+      "destination": "https://seomaxxing.ghostofweb.com/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "seomaxxing-mcp.vercel.app"
+        }
+      ],
       "destination": "https://seomaxxing.ghostofweb.com/:path*",
       "permanent": true
     }
@@ -12,8 +28,14 @@
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "X-Content-Type-Options", "value": "nosniff" }
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
       ]
     }
   ]
