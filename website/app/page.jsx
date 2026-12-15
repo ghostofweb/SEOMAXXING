@@ -227,7 +227,7 @@ export default function Home() {
         <div className="shell end">
           <Brand />
           <div>
-            Built by <a href={contact}>Sahiljeet Singh Kalsi</a>
+            Built by <a href="https://ghostofweb.com/">Sahiljeet Singh Kalsi</a> · <a href={contact}>LinkedIn</a>
           </div>
           <a href={repo}>GitHub</a>
           <a href="#setup">MCP setup</a>
