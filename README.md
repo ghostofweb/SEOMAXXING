@@ -1,6 +1,6 @@
 # SEOmaxxing
 
-[View the landing page and try the sample audit](https://seomaxxing-mcp.vercel.app/). Copy the prompt into your coding agent or follow the local setup below.
+[View the landing page and try the sample audit](https://seomaxxing.ghostofweb.com/). Copy the prompt into your coding agent or follow the local setup below.
 
 Give a coding agent a website project and ask it to prepare the first release. Or enter a public URL for a read-only website check. Both use the same TypeScript rules, with separate standards for evidence.
 

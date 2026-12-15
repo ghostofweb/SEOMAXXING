@@ -4,7 +4,7 @@
     {
       "source": "/:path*",
       "has": [{ "type": "host", "value": "seomaxxing-ten.vercel.app" }],
-      "destination": "https://seomaxxing-mcp.vercel.app/:path*",
+      "destination": "https://seomaxxing.ghostofweb.com/:path*",
       "permanent": true
     }
   ],
