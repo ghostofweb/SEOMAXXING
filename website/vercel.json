@@ -10,18 +10,18 @@
         }
       ],
       "destination": "https://seomaxxing.ghostofweb.com/",
-      "permanent": true
+      "statusCode": 301
     },
     {
-      "source": "/:path*",
+      "source": "/:path((?!googledf16a0141db9d589[.]html$).+)",
       "has": [
         {
           "type": "host",
           "value": "seomaxxing-ten.vercel.app"
         }
       ],
-      "destination": "https://seomaxxing.ghostofweb.com/:path*",
-      "permanent": true
+      "destination": "https://seomaxxing.ghostofweb.com/:path",
+      "statusCode": 301
     },
     {
       "source": "/",
@@ -32,18 +32,18 @@
         }
       ],
       "destination": "https://seomaxxing.ghostofweb.com/",
-      "permanent": true
+      "statusCode": 301
     },
     {
-      "source": "/:path*",
+      "source": "/:path((?!googledf16a0141db9d589[.]html$).+)",
       "has": [
         {
           "type": "host",
           "value": "seomaxxing-mcp.vercel.app"
         }
       ],
-      "destination": "https://seomaxxing.ghostofweb.com/:path*",
-      "permanent": true
+      "destination": "https://seomaxxing.ghostofweb.com/:path",
+      "statusCode": 301
     }
   ],
   "headers": [
